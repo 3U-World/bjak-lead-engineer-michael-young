@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview assistant</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --card: #fffdf8;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --line: #ddd4c4;
+      --green: #1e4a38;
+      --green-soft: #e5f0ea;
+      --warn: #8a4b12;
+      --warn-soft: #f8ecdf;
+      --shadow: 0 1px 0 rgba(28, 25, 21, 0.04);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 16px/1.5 "Segoe UI", sans-serif;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-family: Georgia, "Palatino Linotype", serif;
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    header p { margin: 0; color: var(--muted); }
+    form {
+      margin-top: 24px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 6px; }
+    textarea, input[type="file"] { width: 100%; }
+    textarea {
+      min-height: 88px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+      color: inherit;
+    }
+    .files {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 640px) {
+      .files { grid-template-columns: 1fr; }
+    }
+    .file {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+    }
+    .file p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 14px;
+    }
+    button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    button.primary { background: var(--green); color: #fff; }
+    button.primary:disabled { opacity: 0.6; cursor: wait; }
+    button.chip {
+      background: transparent;
+      border-color: var(--line);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    #result { margin-top: 20px; }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      font-size: 13px;
+      border-radius: 999px;
+      padding: 3px 10px;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    article.answer {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      white-space: pre-wrap;
+      font-family: Georgia, "Palatino Linotype", serif;
+      font-size: 17px;
+    }
+    article.answer.refused { background: var(--warn-soft); border-color: #efd3b8; }
+    h2 { font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 22px 0 8px; }
+    .source {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .source header { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .source code { font-size: 12px; color: var(--green); }
+    .source p { margin: 0; }
+    .empty { color: var(--muted); }
+    .error {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Interview assistant</h1>
+      <p>Answers from the resume only. A job description is the posting, not experience. Sources stay on the page.</p>
+    </header>
+    <form id="ask">
+      <label for="question">Question</label>
+      <textarea id="question" name="question" required>Which role is listed as Present, and who is the employer?</textarea>
+      <div class="files">
+        <div class="file">
+          <label for="resume">Resume</label>
+          <input id="resume" name="resume" type="file" accept=".pdf,.docx,.md,.txt,.markdown">
+          <p>Optional. Leave empty to use the worked example.</p>
+        </div>
+        <div class="file">
+          <label for="job">Job description</label>
+          <input id="job" name="job" type="file" accept=".pdf,.docx,.md,.txt,.markdown">
+          <p>Optional. Quoted only for the posting or for fit.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button class="primary" type="submit">Ask</button>
+        <button class="chip" type="button" data-q="Are you a Staff Software Engineer?">Staff title</button>
+        <button class="chip" type="button" data-q="What was your compensation at Netflix?">Compensation</button>
+        <button class="chip" type="button" data-q="What does the job description require?">Job posting</button>
+      </div>
+    </form>
+    <section id="result" hidden>
+      <div class="meta" id="meta"></div>
+      <article class="answer" id="answer"></article>
+      <h2>Sources</h2>
+      <div id="sources"></div>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById("ask");
+    const question = document.getElementById("question");
+    const result = document.getElementById("result");
+    const meta = document.getElementById("meta");
+    const answer = document.getElementById("answer");
+    const sources = document.getElementById("sources");
+    const submit = form.querySelector("button.primary");
+
+    document.querySelectorAll("button.chip").forEach((button) => {
+      button.addEventListener("click", () => {
+        question.value = button.dataset.q;
+        form.requestSubmit();
+      });
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submit.disabled = true;
+      submit.textContent = "Asking…";
+      result.hidden = false;
+      meta.replaceChildren();
+      answer.textContent = "";
+      answer.className = "answer";
+      sources.replaceChildren();
+      try {
+        const response = await fetch("/api/ask", { method: "POST", body: new FormData(form) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "The request failed.");
+        render(data);
+      } catch (error) {
+        answer.className = "answer refused";
+        answer.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Ask";
+      }
+    });
+
+    function render(data) {
+      const loaded = document.createElement("span");
+      loaded.className = "pill";
+      const job = data.loaded.job ? ` · job ${data.loaded.job}` : "";
+      loaded.textContent = `Resume: ${data.loaded.resume}${job}`;
+      meta.appendChild(loaded);
+
+      const path = document.createElement("span");
+      path.className = "pill";
+      path.textContent = `Path: ${data.path}`;
+      meta.appendChild(path);
+
+      const fallback = document.createElement("span");
+      fallback.className = data.fallback ? "pill warn" : "pill";
+      fallback.textContent = `Fallback: ${data.fallback || "none"}`;
+      meta.appendChild(fallback);
+
+      answer.className = data.refused ? "answer refused" : "answer";
+      answer.textContent = data.answer;
+
+      if (!data.sources.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No sources. Nothing was cited.";
+        sources.appendChild(empty);
+        return;
+      }
+      for (const source of data.sources) {
+        const card = document.createElement("article");
+        card.className = "source";
+        const head = document.createElement("header");
+        const code = document.createElement("code");
+        code.textContent = source.id;
+        head.append(code, ` · ${source.file} · ${source.where}`);
+        const quote = document.createElement("p");
+        quote.textContent = source.kind === "job" ? `Job description: ${source.quote}` : source.quote;
+        card.append(head, quote);
+        sources.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>

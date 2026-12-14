@@ -1,0 +1,18 @@
+Alex Kim
+Engineer
+
+Experience
+
+Software Engineer
+Acme Robotics
+Mar 2020 - Present
+- Built Python billing APIs for invoices
+- Reduced p95 latency by 20%
+
+Data Analyst
+Northwind
+Jun 2016 - Feb 2020
+- Wrote SQL reports for finance
+
+Education
+B.S. Mathematics, State University, 2012 - 2016

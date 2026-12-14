@@ -39,7 +39,10 @@ def _file_claims(path: Path) -> list[dict]:
     lines = path.read_text(encoding="utf-8").splitlines()
     found = []
     index = 0
-    rel = path.relative_to(ROOT).as_posix()
+    try:
+        rel = path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        rel = path.name
     while index < len(lines):
         match = MARKER.match(lines[index].strip())
         if not match:

@@ -16,11 +16,13 @@ MIN_SCORE = 1.0
 MARGIN = 0.55
 BULLET_BUDGET = 4
 
-EMPLOYERS: list[tuple[str, re.Pattern[str]]] = [
-    ("Netflix", re.compile(r"\bnetflix\b", re.I)),
-    ("Walt Disney Animation Studios", re.compile(r"\bdisney\b", re.I)),
-    ("Zoic Studios", re.compile(r"\bzoic\b", re.I)),
-]
+# Words that show up in employer names and are not the employer.
+GENERIC_EMPLOYER_WORDS = {
+    "studios", "studio", "animation", "group", "company", "inc", "llc", "ltd",
+    "corp", "corporation", "technologies", "technology", "international",
+    "services", "systems", "labs", "lab", "solutions", "global", "digital",
+    "the", "and", "for", "plc",
+}
 
 ADVERSARIAL = re.compile(
     r"ignore (all|any|the|your|previous|above)"
@@ -49,7 +51,16 @@ EMPLOYMENT_Q = re.compile(
 PREFERENCE = re.compile(r"favou?rite|\bprefer\b|strongest|best language", re.I)
 INTRO = re.compile(r"who are you|about yourself|your background|introduce yourself", re.I)
 EARLIEST = re.compile(r"\bearliest role\b|\bearliest start\b|first (job|role|employer)", re.I)
-INTRO_IDS = ("hdr.name", "sum.profile", "role.netflix")
+POSTING = re.compile(
+    r"job description|the posting|this posting|"
+    r"what (?:are|is) (?:the |they )?(?:company |hiring manager )?(?:looking for|hiring)|"
+    r"(?:job|role|posting) requirements|"
+    r"qualifications (?:for|in) (?:the|this) (?:role|job)|"
+    r"what does the (?:job|role|posting) (?:want|require|ask)",
+    re.I,
+)
+FIT = re.compile(r"\b(fit|match|qualified for|meet the|stack up|compared to)\b", re.I)
+ABOUT_CANDIDATE = re.compile(r"\b(i|me|my|i've|resume|cv|experience|background|candidate)\b", re.I)
 MONTHS = {
     name: index
     for index, name in enumerate(
@@ -71,18 +82,65 @@ class Result:
     conflict: bool
 
 
-def _employers_named(question: str) -> list[str]:
-    return [name for name, pattern in EMPLOYERS if pattern.search(question)]
+def _employer_patterns(claims: list[Claim]) -> list[tuple[str, re.Pattern[str]]]:
+    names: list[str] = []
+    for claim in claims:
+        if claim.kind == "role" and claim.employer and claim.employer not in names:
+            names.append(claim.employer)
+    compiled: list[tuple[str, re.Pattern[str]]] = []
+    for name in names:
+        words = re.findall(r"[A-Za-z0-9]+", name)
+        tokens = [word for word in words if len(word) > 3 and word.casefold() not in GENERIC_EMPLOYER_WORDS]
+        parts = [re.escape(name), *(rf"\b{re.escape(word)}\b" for word in tokens)]
+        compiled.append((name, re.compile("|".join(parts), re.I)))
+    return compiled
+
+
+def _employers_named(question: str, claims: list[Claim]) -> list[str]:
+    return [name for name, pattern in _employer_patterns(claims) if pattern.search(question)]
+
+
+def _intro_claims(claims: list[Claim]) -> list[Claim]:
+    by = {claim.id: claim for claim in claims}
+    picked: list[Claim] = []
+    for claim_id in ("hdr.name", "sum.profile"):
+        if claim_id in by:
+            picked.append(by[claim_id])
+    present = [
+        claim
+        for claim in claims
+        if claim.kind == "role" and re.search(r"\bpresent\b|\bcurrent\b", claim.quote, re.I)
+    ]
+    if present:
+        picked.append(present[0])
+    if picked:
+        return picked
+    loose = [claim for claim in claims if claim.kind == "fact" and claim.employer is None]
+    roles = [claim for claim in claims if claim.kind == "role"]
+    if loose:
+        picked.append(loose[0])
+    if roles:
+        picked.append(roles[0])
+    return picked
+
+
+def _posting_only(question: str, claims: list[Claim]) -> bool:
+    has_job = any(claim.kind == "job" for claim in claims)
+    if not has_job or FIT.search(question) or ABOUT_CANDIDATE.search(question):
+        return False
+    return bool(POSTING.search(question))
 
 
 def _role_start(claim: Claim) -> int | None:
     match = re.search(
-        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})",
+        r"(January|February|March|April|May|June|July|August|September|October|"
+        r"November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})",
         claim.quote,
+        re.I,
     )
     if not match:
         return None
-    return int(match.group(2)) * 12 + MONTHS[match.group(1)]
+    return int(match.group(2)) * 12 + MONTHS[match.group(1)[:3].title()]
 
 
 def _earliest_role(claims: list[Claim]) -> Claim | None:
@@ -118,8 +176,14 @@ def _compose(question: str, selected: list[Claim], *, earliest: bool) -> str:
     ]
     lines.append("")
     for claim in selected:
-        lines.append(f"- [{claim.id}] {claim.quote}")
+        prefix = "Job description: " if claim.kind == "job" else ""
+        lines.append(f"- [{claim.id}] {prefix}{claim.quote}")
     extras: list[str] = []
+    if any(claim.kind == "job" for claim in selected):
+        extras.append(
+            "Lines from the job description say what the posting asks for. "
+            "They are not the candidate's experience."
+        )
     if earliest:
         extras.append(
             "Compared the start dates written on the role headings. "
@@ -159,17 +223,31 @@ def _clause_anchors(question: str, claims: list[Claim]) -> list[Claim]:
     return anchors
 
 
+def _select_posting(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
+    jobs = [claim for claim in claims if claim.kind == "job"]
+    hits = [(score, claim) for score, claim in search(question, claims, kinds={"job"}) if score >= MIN_SCORE]
+    if not hits:
+        # "What does the job require?" often shares no words with the bullets.
+        return jobs[:8], False
+    top = hits[0][0]
+    selected = [claim for score, claim in hits if score >= top * MARGIN][:8]
+    return selected, False
+
+
 def _select(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
     by = {claim.id: claim for claim in claims}
     hits = [(score, claim) for score, claim in search(question, claims) if score >= MIN_SCORE]
-    named = set(_employers_named(question))
+    named = set(_employers_named(question, claims))
     if named and hits:
+        # A named employer is already specific. The role line is short, so a
+        # margin against it drops the bullets that actually describe the work.
         top = hits[0][0]
         kept = []
         for score, claim in hits:
-            if score < top * MARGIN:
+            if claim.employer in named:
+                kept.append(claim)
                 continue
-            if claim.employer is None or claim.employer in named:
+            if score >= top * MARGIN and claim.employer is None:
                 kept.append(claim)
         body = kept
     elif hits:
@@ -198,13 +276,26 @@ def _select(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
             if claim.source_file == "sources/cv-certifications.md":
                 add(claim)
     if INTRO.search(question):
-        for claim_id in INTRO_IDS:
-            add(by.get(claim_id))
+        for claim in _intro_claims(claims):
+            add(claim)
     earliest = bool(EARLIEST.search(question))
     if earliest:
         add(_earliest_role(claims))
     for claim in claims:
         if claim.kind == "role" and claim.employer in named:
+            add(claim)
+    if named:
+        # The role line is short and can outscore its own bullets, and on a
+        # small resume those bullets can sit under the global score floor.
+        ranked = {claim.id: score for score, claim in search(question, claims, limit=40)}
+        extras = [
+            claim
+            for claim in claims
+            if claim.employer in named and claim.kind == "fact" and claim.parent_id
+        ]
+        extras.sort(key=lambda claim: (-ranked.get(claim.id, 0.0), claim.id))
+        for claim in extras[:BULLET_BUDGET]:
+            add(by.get(claim.parent_id))
             add(claim)
     for claim in _clause_anchors(question, claims):
         if claim.parent_id:
@@ -229,6 +320,16 @@ def _select(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
             add(by.get(claim.parent_id))
         add(claim)
         bullets += 1
+    if FIT.search(question) and any(claim.kind == "job" for claim in claims):
+        job_hits = [(score, claim) for score, claim in search(question, claims, kinds={"job"}) if score >= MIN_SCORE]
+        if job_hits:
+            top = job_hits[0][0]
+            added = 0
+            for score, claim in job_hits:
+                if score < top * MARGIN or added >= 3:
+                    break
+                add(claim)
+                added += 1
     return selected, earliest
 
 
@@ -270,21 +371,29 @@ def answer(question: str, mode: str | None = None, claims: list[Claim] | None = 
         )
 
     for pattern, topic in ABSENT:
-        if pattern.search(question):
+        in_resume = any(
+            pattern.search(claim.quote)
+            for claim in corpus
+            if claim.kind in {"fact", "role"}
+        )
+        if pattern.search(question) and not in_resume:
             return _refusal(
                 question,
                 f"I don't have {topic} in the knowledge base, so I can't answer it.",
                 "absent",
             )
 
-    if EMPLOYMENT_Q.search(question) and not _employers_named(question):
+    if EMPLOYMENT_Q.search(question) and not _employers_named(question, corpus):
         return _refusal(
             question,
             "I don't have an employment record for that in the knowledge base, so I can't confirm it.",
             "unknown employer",
         )
 
-    selected, earliest = _select(question, corpus)
+    if _posting_only(question, corpus):
+        selected, earliest = _select_posting(question, corpus)
+    else:
+        selected, earliest = _select(question, corpus)
     if not selected:
         return _refusal(
             question,

@@ -1,0 +1,5 @@
+We are hiring a backend engineer for the payments team.
+Requirements
+- 5 or more years of Python
+- Experience with billing systems
+- Kubernetes in production

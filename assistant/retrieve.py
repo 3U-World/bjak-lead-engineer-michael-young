@@ -65,8 +65,14 @@ def document_text(claim: Claim) -> str:
     return claim.quote
 
 
-def search(question: str, claims: list[Claim], limit: int = 8) -> list[tuple[float, Claim]]:
-    corpus = [claim for claim in claims if claim.kind in {"fact", "role"}]
+def search(
+    question: str,
+    claims: list[Claim],
+    limit: int = 8,
+    kinds: set[str] | None = None,
+) -> list[tuple[float, Claim]]:
+    allowed = kinds or {"fact", "role"}
+    corpus = [claim for claim in claims if claim.kind in allowed]
     docs = [tokenize(document_text(claim)) for claim in corpus]
     if not corpus:
         return []

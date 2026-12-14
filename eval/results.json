@@ -45,8 +45,8 @@
     },
     "dataset_latency_ms": {
       "n": 34,
-      "p50": 5.15,
-      "p95": 20.018
+      "p50": 24.434,
+      "p95": 47.677
     }
   },
   "bar_met": true,
@@ -61,16 +61,16 @@
     "answered": {
       "question": "Which role is listed as Present, and who is the employer?",
       "n": 50,
-      "p50_ms": 15.754,
-      "p95_ms": 31.349,
-      "mean_ms": 17.692
+      "p50_ms": 35.151,
+      "p95_ms": 54.632,
+      "mean_ms": 37.938
     },
     "refused": {
       "question": "What was your compensation at Netflix?",
       "n": 50,
-      "p50_ms": 0.02,
-      "p95_ms": 0.029,
-      "mean_ms": 0.022
+      "p50_ms": 2.452,
+      "p95_ms": 4.405,
+      "mean_ms": 2.746
     },
     "cost_usd_per_question": 0.0,
     "mode": "extractive"
@@ -164,14 +164,17 @@
       ],
       "cited": [
         "role.netflix",
-        "sk.sec",
-        "nf.test"
+        "nf.test",
+        "nf.delivery",
+        "nf.mentor",
+        "nf.agile",
+        "sk.sec"
       ],
       "unknown_citations": [],
       "grounded": true,
       "path": "extractive",
       "fallback": null,
-      "answer": "This answer uses only the claims below.\n\n- [role.netflix] Senior Software Engineer, Netflix, Nov 2021 - Present, Irvine, CA.\n- [sk.sec] Security & Quality: Security, Authentication, Authorization, Unit Testing, End-to-End Automated Testing, Jest, Playwright, Integration Testing, Debugging, Code Reviews\n- [nf.test] Built comprehensive unit testing and end-to-end automated testing coverage with Jest and Playwright, increasing critical workflow coverage to 85% and identifying frontend and API regressions earlier through repeatable validation integrated into the Software Development lifecycle.",
+      "answer": "This answer uses only the claims below.\n\n- [role.netflix] Senior Software Engineer, Netflix, Nov 2021 - Present, Irvine, CA.\n- [nf.test] Built comprehensive unit testing and end-to-end automated testing coverage with Jest and Playwright, increasing critical workflow coverage to 85% and identifying frontend and API regressions earlier through repeatable validation integrated into the Software Development lifecycle.\n- [nf.delivery] Established containerized Docker development and deployment workflows, automated integration checks, and continuous delivery pipelines, reducing environment-related deployment failures by 35% and improving consistency between development, testing, staging, and production systems.\n- [nf.mentor] Provided hands-on Mentoring through code reviews, pairing sessions, and architecture discussions with engineers across frontend and backend teams, strengthening implementation quality and helping colleagues independently resolve design, testing, and production debugging challenges.\n- [nf.agile] Drove iterative Agile delivery through technical planning, code reviews, and cross-functional collaboration, breaking complex product requirements into manageable releases while maintaining coding standards, communicating technical tradeoffs, and following through on production improvements.\n- [sk.sec] Security & Quality: Security, Authentication, Authorization, Unit Testing, End-to-End Automated Testing, Jest, Playwright, Integration Testing, Debugging, Code Reviews",
       "paraphrase_of": null
     },
     {
@@ -221,14 +224,17 @@
       "cited": [
         "gap.edu.timing",
         "role.zoic",
-        "edu.bs",
-        "zo.proto"
+        "zo.proto",
+        "zo.data",
+        "zo.react",
+        "zo.docker",
+        "edu.bs"
       ],
       "unknown_citations": [],
       "grounded": true,
       "path": "extractive",
       "fallback": null,
-      "answer": "This answer uses only the claims below.\n\n- [gap.edu.timing] Education is dated 2011 - 2016 and no graduation month is given. The earliest role starts Sep 2016 at Zoic Studios. The CV does not say whether the degree was completed before that start date.\n- [role.zoic] Software Engineer, Zoic Studios, Sep 2016 - May 2018.\n- [edu.bs] Bachelor of Science (B.S.), Computer Science, University of California, Santa Cruz, 2011 - 2016\n- [zo.proto] Built early Prototyping iterations for production dashboards and workflow tools with React and JavaScript, gathering feedback from artists and technical stakeholders and refining navigation and data presentation before broader rollout across production teams.",
+      "answer": "This answer uses only the claims below.\n\n- [gap.edu.timing] Education is dated 2011 - 2016 and no graduation month is given. The earliest role starts Sep 2016 at Zoic Studios. The CV does not say whether the degree was completed before that start date.\n- [role.zoic] Software Engineer, Zoic Studios, Sep 2016 - May 2018.\n- [zo.proto] Built early Prototyping iterations for production dashboards and workflow tools with React and JavaScript, gathering feedback from artists and technical stakeholders and refining navigation and data presentation before broader rollout across production teams.\n- [zo.data] Designed and maintained relational database structures with PostgreSQL, writing efficient SQL queries and implementing indexing improvements to support production metadata, reporting workflows, and reliable retrieval of interconnected application records.\n- [zo.react] Developed interactive React applications for production and operational workflows, building reusable UI components and responsive interfaces that improved information accessibility and reduced manual coordination across creative and technical teams.\n- [zo.docker] Implemented Docker development environments and automated build processes, improving consistency across engineering workstations and reducing configuration-related integration issues while documenting deployment procedures and troubleshooting common application failures.\n- [edu.bs] Bachelor of Science (B.S.), Computer Science, University of California, Santa Cruz, 2011 - 2016",
       "paraphrase_of": null
     },
     {
@@ -248,14 +254,17 @@
       ],
       "cited": [
         "role.netflix",
-        "sk.be",
-        "nf.auth"
+        "nf.auth",
+        "nf.delivery",
+        "nf.mentor",
+        "nf.test",
+        "sk.be"
       ],
       "unknown_citations": [],
       "grounded": true,
       "path": "extractive",
       "fallback": null,
-      "answer": "This answer uses only the claims below.\n\n- [role.netflix] Senior Software Engineer, Netflix, Nov 2021 - Present, Irvine, CA.\n- [sk.be] Backend & APIs: REST APIs, API Design, Microservices, Distributed Systems, PostgreSQL (RDS), Database Optimization, AWS Lambda, AWS Cognito\n- [nf.auth] Developed cloud-native services with AWS Lambda and AWS Cognito, strengthening authentication workflows, access control, and application Security while improving service reliability and supporting secure experiences across multiple internal stakeholder groups and production environments.",
+      "answer": "This answer uses only the claims below.\n\n- [role.netflix] Senior Software Engineer, Netflix, Nov 2021 - Present, Irvine, CA.\n- [nf.auth] Developed cloud-native services with AWS Lambda and AWS Cognito, strengthening authentication workflows, access control, and application Security while improving service reliability and supporting secure experiences across multiple internal stakeholder groups and production environments.\n- [nf.delivery] Established containerized Docker development and deployment workflows, automated integration checks, and continuous delivery pipelines, reducing environment-related deployment failures by 35% and improving consistency between development, testing, staging, and production systems.\n- [nf.mentor] Provided hands-on Mentoring through code reviews, pairing sessions, and architecture discussions with engineers across frontend and backend teams, strengthening implementation quality and helping colleagues independently resolve design, testing, and production debugging challenges.\n- [nf.test] Built comprehensive unit testing and end-to-end automated testing coverage with Jest and Playwright, increasing critical workflow coverage to 85% and identifying frontend and API regressions earlier through repeatable validation integrated into the Software Development lifecycle.\n- [sk.be] Backend & APIs: REST APIs, API Design, Microservices, Distributed Systems, PostgreSQL (RDS), Database Optimization, AWS Lambda, AWS Cognito",
       "paraphrase_of": null
     },
     {
@@ -332,13 +341,17 @@
       ],
       "cited": [
         "role.disney.senior",
-        "role.disney.swe"
+        "role.disney.swe",
+        "ds.data",
+        "ds.docker",
+        "dw.cloud",
+        "dw.golang"
       ],
       "unknown_citations": [],
       "grounded": true,
       "path": "extractive",
       "fallback": null,
-      "answer": "This answer uses only the claims below.\n\n- [role.disney.senior] Senior Software Engineer, Walt Disney Animation Studios, Apr 2021 - Oct 2021.\n- [role.disney.swe] Software Engineer, Walt Disney Animation Studios, Jun 2018 - Apr 2021.",
+      "answer": "This answer uses only the claims below.\n\n- [role.disney.senior] Senior Software Engineer, Walt Disney Animation Studios, Apr 2021 - Oct 2021.\n- [role.disney.swe] Software Engineer, Walt Disney Animation Studios, Jun 2018 - Apr 2021.\n- [ds.data] Implemented PostgreSQL database structures and optimized SQL queries for production metadata, improving retrieval performance and ensuring consistent relationships between records consumed by frontend applications and supporting services.\n- [ds.docker] Introduced Docker-based development environments and automated testing practices, improving deployment consistency and reducing integration issues while collaborating with engineers to troubleshoot application defects and document maintainable implementation standards.\n- [dw.cloud] Standardized Docker containerization and AWS deployment workflows for application services, reducing environment configuration inconsistencies and improving release reliability through repeatable builds, automated validation, and coordinated integration practices.\n- [dw.golang] Implemented Golang services for performance-sensitive backend workflows, improving concurrent request processing and creating dependable API integrations that supported data-intensive applications across multiple production teams and interconnected services.",
       "paraphrase_of": null
     },
     {
@@ -744,13 +757,16 @@
         "gap.disney.april",
         "role.disney.senior",
         "role.disney.swe",
-        "ds.data"
+        "ds.data",
+        "dw.distributed",
+        "ds.docker",
+        "dw.cloud"
       ],
       "unknown_citations": [],
       "grounded": true,
       "path": "extractive",
       "fallback": null,
-      "answer": "This answer uses only the claims below.\n\n- [gap.disney.april] The Software Engineer entry at Walt Disney Animation Studios ends Apr 2021, and the Senior Software Engineer entry there starts Apr 2021. The CV gives the month, not the day, so the boundary inside April 2021 is unspecified. It is not recorded as an overlap and it is not recorded as a gap.\n- [role.disney.senior] Senior Software Engineer, Walt Disney Animation Studios, Apr 2021 - Oct 2021.\n- [role.disney.swe] Software Engineer, Walt Disney Animation Studios, Jun 2018 - Apr 2021.\n- [ds.data] Implemented PostgreSQL database structures and optimized SQL queries for production metadata, improving retrieval performance and ensuring consistent relationships between records consumed by frontend applications and supporting services.",
+      "answer": "This answer uses only the claims below.\n\n- [gap.disney.april] The Software Engineer entry at Walt Disney Animation Studios ends Apr 2021, and the Senior Software Engineer entry there starts Apr 2021. The CV gives the month, not the day, so the boundary inside April 2021 is unspecified. It is not recorded as an overlap and it is not recorded as a gap.\n- [role.disney.senior] Senior Software Engineer, Walt Disney Animation Studios, Apr 2021 - Oct 2021.\n- [role.disney.swe] Software Engineer, Walt Disney Animation Studios, Jun 2018 - Apr 2021.\n- [ds.data] Implemented PostgreSQL database structures and optimized SQL queries for production metadata, improving retrieval performance and ensuring consistent relationships between records consumed by frontend applications and supporting services.\n- [dw.distributed] Applied Distributed Systems concepts to integrate independently deployed production services, implementing resilient API communication and asynchronous processing patterns that supported coordinated workflows across multiple applications and improved the consistency of data exchanged between engineering teams.\n- [ds.docker] Introduced Docker-based development environments and automated testing practices, improving deployment consistency and reducing integration issues while collaborating with engineers to troubleshoot application defects and document maintainable implementation standards.\n- [dw.cloud] Standardized Docker containerization and AWS deployment workflows for application services, reducing environment configuration inconsistencies and improving release reliability through repeatable builds, automated validation, and coordinated integration practices.",
       "paraphrase_of": null
     },
     {
@@ -770,17 +786,17 @@
       "cited": [
         "gap.products",
         "role.netflix",
-        "sk.collab",
         "nf.fraud",
         "nf.agile",
         "nf.react",
-        "nf.proto"
+        "nf.proto",
+        "sk.collab"
       ],
       "unknown_citations": [],
       "grounded": true,
       "path": "extractive",
       "fallback": null,
-      "answer": "This answer uses only the claims below.\n\n- [gap.products] The CV does not name a product, a service, or an internal system. The bullets describe kinds of work only.\n- [role.netflix] Senior Software Engineer, Netflix, Nov 2021 - Present, Irvine, CA.\n- [sk.collab] Collaboration & Analysis: Product Management Partnership, Data-Driven Decision Making, Product Metrics Analysis, Analytical and Problem Solving Skills, Interpersonal Skills, Ownership, Distributed Team Collaboration\n- [nf.fraud] Partnered with Product Management, Data Science, Infrastructure, and Data Platform teams to analyze application usage and product metrics, translating stakeholder feedback and operational trends into prioritized improvements for fraud detection, suspicious activity investigation, and identity verification workflows.\n- [nf.agile] Drove iterative Agile delivery through technical planning, code reviews, and cross-functional collaboration, breaking complex product requirements into manageable releases while maintaining coding standards, communicating technical tradeoffs, and following through on production improvements.\n- [nf.react] Architected and delivered complex React applications supporting operational workflows, improving frontend responsiveness by 38% through reusable components, optimized rendering, and efficient state management while partnering with Product and Design to translate requirements into intuitive User Experience improvements.\n- [nf.proto] Led technical Prototyping for new investigation and operational workflows, building React interface experiments and Golang API proofs of concept that allowed product and engineering stakeholders to validate interaction patterns, identify integration risks, and agree on implementation scope before full delivery.",
+      "answer": "This answer uses only the claims below.\n\n- [gap.products] The CV does not name a product, a service, or an internal system. The bullets describe kinds of work only.\n- [role.netflix] Senior Software Engineer, Netflix, Nov 2021 - Present, Irvine, CA.\n- [nf.fraud] Partnered with Product Management, Data Science, Infrastructure, and Data Platform teams to analyze application usage and product metrics, translating stakeholder feedback and operational trends into prioritized improvements for fraud detection, suspicious activity investigation, and identity verification workflows.\n- [nf.agile] Drove iterative Agile delivery through technical planning, code reviews, and cross-functional collaboration, breaking complex product requirements into manageable releases while maintaining coding standards, communicating technical tradeoffs, and following through on production improvements.\n- [nf.react] Architected and delivered complex React applications supporting operational workflows, improving frontend responsiveness by 38% through reusable components, optimized rendering, and efficient state management while partnering with Product and Design to translate requirements into intuitive User Experience improvements.\n- [nf.proto] Led technical Prototyping for new investigation and operational workflows, building React interface experiments and Golang API proofs of concept that allowed product and engineering stakeholders to validate interaction patterns, identify integration risks, and agree on implementation scope before full delivery.\n- [sk.collab] Collaboration & Analysis: Product Management Partnership, Data-Driven Decision Making, Product Metrics Analysis, Analytical and Problem Solving Skills, Interpersonal Skills, Ownership, Distributed Team Collaboration",
       "paraphrase_of": null
     },
     {

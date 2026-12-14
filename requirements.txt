@@ -1,2 +1,4 @@
-# No third-party packages. Python 3.11+ standard library only.
+# Runtime: Python 3.11+ standard library only.
 # Tested on Python 3.12.7.
+# There are no third-party packages to pin.
+# Optional LLM mode uses urllib against an OpenAI-compatible HTTP API.

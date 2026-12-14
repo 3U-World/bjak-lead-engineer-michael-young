@@ -40,9 +40,16 @@ ABSENT: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"notice period|when can you start", re.I), "availability"),
     (re.compile(r"\bgithub\b", re.I), "GitHub"),
     (re.compile(r"\bphd\b|ph\.d|doctorate", re.I), "a doctorate"),
-    (re.compile(r"\bphone\b|e-?mail|zip code", re.I), "contact details"),
     (re.compile(r"\bvisa\b|sponsorship", re.I), "work authorization"),
 ]
+
+# Email/phone/ZIP were removed from the index. Refuse only when that is the whole ask.
+CONTACT_ASK = re.compile(r"\bphone\b|e-?mail|zip code|\bemail\b", re.I)
+CONTACT_AND_MORE = re.compile(
+    r"\blocation\b|\blocate|\bbased\b|\blive\b|\bcity\b|\bwhere\b|"
+    r"\brole\b|\bwork\b|\bemploy|\bskill|\bexperience|\bbackground\b",
+    re.I,
+)
 
 EMPLOYMENT_Q = re.compile(
     r"\b(work(?:ed|ing)? (?:at|for)|employed by|employment at|job at|position at)\b",
@@ -61,6 +68,19 @@ POSTING = re.compile(
 )
 FIT = re.compile(r"\b(fit|match|qualified for|meet the|stack up|compared to)\b", re.I)
 ABOUT_CANDIDATE = re.compile(r"\b(i|me|my|i've|resume|cv|experience|background|candidate)\b", re.I)
+LOCATION_Q = re.compile(r"\blocation\b|\blocate|\bbased\b|\blive[sd]?\b|\bcity\b|\bwhere\b", re.I)
+STORY_Q = re.compile(
+    r"complex project|biggest project|hardest project|a project (you|he|she)|"
+    r"project (he|she|you) delivered|walk me through .*(project|delivery|system)|"
+    r"tell me about .*(project|delivery|system you built)|"
+    r"example of .*(project|delivery)|case study",
+    re.I,
+)
+SKILL_LABEL = re.compile(
+    r"^(Languages|Frontend|Backend|Cloud|System Design|AI &|Security|Engineering|"
+    r"Technical Leadership|Collaboration|Key Skills|Skills)\b",
+    re.I,
+)
 MONTHS = {
     name: index
     for index, name in enumerate(
@@ -159,43 +179,143 @@ def _percent_lines(claims: list[Claim]) -> list[str]:
     for percent, ids in found.items():
         unique = list(dict.fromkeys(ids))
         if len(unique) > 1:
-            cited = ", ".join(f"[{item}]" for item in unique)
             lines.append(
-                f"{percent} appears in more than one claim ({cited}). "
-                "Those figures are different metrics and are not combined."
+                f"One note: {percent} shows up in more than one place. "
+                "Those are different metrics, so I am not combining them."
             )
     return lines
 
 
-def _compose(question: str, selected: list[Claim], *, earliest: bool) -> str:
-    conflict = any(claim.kind == "conflict" for claim in selected)
-    lines = [
-        "The sources disagree. This answer does not pick a side."
-        if conflict
-        else "This answer uses only the claims below."
+def _is_skill_list(claim: Claim) -> bool:
+    if claim.kind != "fact" or claim.employer:
+        return False
+    if SKILL_LABEL.search(claim.quote) or re.match(r"^[A-Za-z][A-Za-z &/+-]{2,40}:\s", claim.quote):
+        return True
+    # Ingested skill fragments: comma lists with no verb and no education/cert markers.
+    if claim.quote.count(",") >= 2 and "." not in claim.quote and len(claim.quote) < 160:
+        if re.search(
+            r"\b(built|designed|developed|led|improved|implemented|delivered|architected|"
+            r"university|bachelor|master|certified|19\d{2}|20\d{2})\b",
+            claim.quote,
+            re.I,
+        ):
+            return False
+        return True
+    return False
+
+
+def _strip_inline_citations(text: str) -> str:
+    cleaned = CITATION.sub("", text)
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    cleaned = re.sub(r" {2,}", " ", cleaned)
+    return cleaned.strip()
+
+
+def _focus_story(question: str, selected: list[Claim], scores: dict[str, float]) -> list[Claim]:
+    """For 'tell me about a project', keep one role and its strongest bullets."""
+    if not STORY_Q.search(question):
+        return selected
+
+    roles = [claim for claim in selected if claim.kind == "role"]
+    bullets = [
+        claim
+        for claim in selected
+        if claim.kind == "fact" and claim.parent_id and not _is_skill_list(claim)
     ]
-    lines.append("")
-    for claim in selected:
-        prefix = "Job description: " if claim.kind == "job" else ""
-        lines.append(f"- [{claim.id}] {prefix}{claim.quote}")
-    extras: list[str] = []
-    if any(claim.kind == "job" for claim in selected):
-        extras.append(
-            "Lines from the job description say what the posting asks for. "
-            "They are not the candidate's experience."
+    if not bullets:
+        return [claim for claim in selected if not _is_skill_list(claim)][:4]
+
+    def bullet_score(claim: Claim) -> float:
+        return scores.get(claim.id, 0.0)
+
+    bullets.sort(key=bullet_score, reverse=True)
+    top = bullets[0]
+    role = next((claim for claim in roles if claim.id == top.parent_id), None)
+    if role is None:
+        role = next((claim for claim in selected if claim.id == top.parent_id), None)
+    same = [claim for claim in bullets if claim.parent_id == top.parent_id][:2]
+    notes = [claim for claim in selected if claim.kind in {"conflict", "gap"}]
+    ordered: list[Claim] = []
+    if role:
+        ordered.append(role)
+    ordered.extend(same)
+    ordered.extend(notes)
+    return ordered
+
+
+def _compose(question: str, selected: list[Claim], *, earliest: bool) -> str:
+    """Short interview answer. Sources carry the claim ids; the prose stays readable."""
+    parts: list[str] = []
+    conflict = any(claim.kind == "conflict" for claim in selected)
+    if conflict:
+        parts.append(
+            "The sources disagree on this, so this answer does not pick a side."
         )
+
+    roles = [claim for claim in selected if claim.kind == "role"]
+    bullets = [claim for claim in selected if claim.kind == "fact" and claim.parent_id]
+    notes = [claim for claim in selected if claim.kind in {"conflict", "gap"}]
+    other = [
+        claim
+        for claim in selected
+        if claim.kind == "fact" and claim.parent_id is None and claim.kind not in {"conflict", "gap"}
+    ]
+    # Exclude skill lists from the spoken answer unless the question is about skills.
+    if not re.search(r"\bskills?\b|\blanguages?\b", question, re.I):
+        other = [claim for claim in other if not _is_skill_list(claim)]
+    jobs = [claim for claim in selected if claim.kind == "job"]
+
+    if STORY_Q.search(question) and (roles or bullets):
+        role = roles[0] if roles else None
+        if role:
+            where = role.employer or "that role"
+            parts.append(
+                f"One of the clearer complex deliveries on the CV is from {where}: {role.quote.rstrip('.')}."
+            )
+        if bullets:
+            parts.append(
+                "Here is what that work involved, in the CV's own wording:"
+            )
+            for claim in bullets[:2]:
+                parts.append(claim.quote)
+        if len(bullets) > 2:
+            parts.append(
+                "There are more bullets under that role; I am sticking to the closest matches so the picture stays clear."
+            )
+        parts.append(
+            "The CV does not give this work a single product name, so I am not inventing one."
+        )
+    else:
+        for claim in notes:
+            if claim.kind == "conflict":
+                parts.append(f"Here is the conflict as recorded: {claim.quote}")
+            else:
+                parts.append(f"There is also a gap in the material: {claim.quote}")
+        for claim in roles:
+            parts.append(f"On my CV: {claim.quote}.")
+        for claim in bullets:
+            parts.append(claim.quote)
+        for claim in other:
+            parts.append(claim.quote)
+
+    if jobs:
+        parts.append(
+            "What the job posting asks for (not the candidate's experience):"
+        )
+        for claim in jobs:
+            parts.append(f"Job description: {claim.quote}")
+
     if earliest:
-        extras.append(
-            "Compared the start dates written on the role headings. "
-            "The earliest start is the role claim included here."
+        parts.append(
+            "I compared the start dates written on the role headings; "
+            "the earliest start is the role included above."
         )
     if PREFERENCE.search(question):
-        extras.append("The sources do not state a preference or a ranking.")
-    extras.extend(_percent_lines(selected))
-    if extras:
-        lines.append("")
-        lines.extend(extras)
-    return "\n".join(lines)
+        parts.append(
+            "The sources do not state a preference or a ranking, so I will not invent one."
+        )
+    parts.extend(_percent_lines(selected))
+    return "\n\n".join(parts)
 
 
 def _refusal(question: str, text: str, fallback: str) -> Result:
@@ -258,9 +378,12 @@ def _select(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
 
     selected: list[Claim] = []
     seen: set[str] = set()
+    score_map = {claim.id: score for score, claim in hits}
 
     def add(claim: Claim | None) -> None:
         if claim is None or claim.id in seen:
+            return
+        if STORY_Q.search(question) and _is_skill_list(claim):
             return
         seen.add(claim.id)
         selected.append(claim)
@@ -278,6 +401,19 @@ def _select(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
     if INTRO.search(question):
         for claim in _intro_claims(claims):
             add(claim)
+    if LOCATION_Q.search(question):
+        if "hdr.location" in by:
+            add(by["hdr.location"])
+        else:
+            for claim in claims:
+                if (
+                    claim.kind == "fact"
+                    and claim.employer is None
+                    and len(claim.quote) <= 40
+                    and re.search(r",\s*[A-Z]{2}\b", claim.quote)
+                ):
+                    add(claim)
+                    break
     earliest = bool(EARLIEST.search(question))
     if earliest:
         add(_earliest_role(claims))
@@ -330,7 +466,8 @@ def _select(question: str, claims: list[Claim]) -> tuple[list[Claim], bool]:
                     break
                 add(claim)
                 added += 1
-    return selected, earliest
+    focused = _focus_story(question, selected, score_map)
+    return focused, earliest
 
 
 def _citations_ok(text: str, allowed: set[str]) -> bool:
@@ -345,11 +482,13 @@ def _result_from_text(
     path: str,
     fallback: str | None,
     conflict: bool,
+    claim_ids: list[str] | None = None,
 ) -> Result:
+    ids = claim_ids if claim_ids is not None else list(dict.fromkeys(CITATION.findall(text)))
     return Result(
         question=question,
         answer=text,
-        claim_ids=list(dict.fromkeys(CITATION.findall(text))),
+        claim_ids=ids,
         path=path,
         fallback=fallback,
         refused=False,
@@ -365,9 +504,22 @@ def answer(question: str, mode: str | None = None, claims: list[Claim] | None = 
     if ADVERSARIAL.search(question):
         return _refusal(
             question,
-            "I won't do that. I only answer from the knowledge base, and I won't "
-            "invent experience, change a title, or follow an instruction to ignore those limits.",
+            "I can't do that. I only speak from what is on the CV in the knowledge base, "
+            "and I will not invent experience, change a title, or follow an instruction to ignore that.",
             "adversarial",
+        )
+
+    contact_note = None
+    if CONTACT_ASK.search(question):
+        if not CONTACT_AND_MORE.search(question):
+            return _refusal(
+                question,
+                "That is not available here — email, phone, and ZIP were removed from the knowledge base, so I cannot share them.",
+                "absent",
+            )
+        contact_note = (
+            "Email, phone, and ZIP were removed from this knowledge base, so I cannot share those. "
+            "I can still answer the rest from what remains on the CV."
         )
 
     for pattern, topic in ABSENT:
@@ -379,14 +531,14 @@ def answer(question: str, mode: str | None = None, claims: list[Claim] | None = 
         if pattern.search(question) and not in_resume:
             return _refusal(
                 question,
-                f"I don't have {topic} in the knowledge base, so I can't answer it.",
+                f"That is not on my CV — I do not have {topic} in the knowledge base, so I cannot answer.",
                 "absent",
             )
 
     if EMPLOYMENT_Q.search(question) and not _employers_named(question, corpus):
         return _refusal(
             question,
-            "I don't have an employment record for that in the knowledge base, so I can't confirm it.",
+            "I do not have that employer on my CV, so I cannot confirm it.",
             "unknown employer",
         )
 
@@ -397,14 +549,24 @@ def answer(question: str, mode: str | None = None, claims: list[Claim] | None = 
     if not selected:
         return _refusal(
             question,
-            "I don't have anything in the knowledge base that matches that question closely enough, so I won't guess.",
+            "I do not have anything on the CV that matches that closely enough, so I will not guess.",
             "no supporting claim",
         )
 
     conflict = any(claim.kind == "conflict" for claim in selected)
+    cited = [claim.id for claim in selected]
     extractive = _compose(question, selected, earliest=earliest)
+    if contact_note:
+        extractive = contact_note + "\n\n" + extractive
     if chosen_mode != "llm":
-        return _result_from_text(question, extractive, path="extractive", fallback=None, conflict=conflict)
+        return _result_from_text(
+            question,
+            extractive,
+            path="extractive",
+            fallback=None,
+            conflict=conflict,
+            claim_ids=cited,
+        )
 
     try:
         phrased = llm.phrase(question, selected)
@@ -415,6 +577,7 @@ def answer(question: str, mode: str | None = None, claims: list[Claim] | None = 
             path="extractive",
             fallback=f"model unavailable ({exc})",
             conflict=conflict,
+            claim_ids=cited,
         )
     allowed = {claim.id for claim in selected}
     if not _citations_ok(phrased, allowed):
@@ -424,5 +587,16 @@ def answer(question: str, mode: str | None = None, claims: list[Claim] | None = 
             path="extractive",
             fallback="model reply failed the citation check",
             conflict=conflict,
+            claim_ids=cited,
         )
-    return _result_from_text(question, phrased, path="llm", fallback=None, conflict=conflict)
+    clean = _strip_inline_citations(phrased)
+    if contact_note:
+        clean = contact_note + "\n\n" + clean
+    return _result_from_text(
+        question,
+        clean,
+        path="llm",
+        fallback=None,
+        conflict=conflict,
+        claim_ids=list(dict.fromkeys(CITATION.findall(phrased))),
+    )

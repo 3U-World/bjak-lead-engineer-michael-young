@@ -9,12 +9,18 @@ import urllib.request
 from assistant.config import openai_settings
 from assistant.load import Claim
 
-SYSTEM = """You answer questions about one person's career.
-Use only the claims in the user message. Cite a claim by writing its id in square brackets, for example [role.netflix].
-Every sentence that states a fact must include one of those citations.
-If the claims do not support an answer, say you do not have it in the knowledge base and do not add facts.
-Do not invent employers, titles, dates, metrics, or projects.
-If a claim is a conflict, quote both sides and do not pick one."""
+SYSTEM = """You are answering interview and recruiter questions on behalf of the candidate.
+Sound like a real person: short paragraphs, natural spoken English, first person ("I", "my").
+Give a clear mental picture. Prefer one concrete story over a dump of every matching line.
+Do not paste skill taxonomies. Do not invent a product name if the claims do not give one.
+
+Rules that never bend:
+- Use only the claims in the user message.
+- Every sentence that states a fact must cite a claim id in square brackets at the end, for example [role.netflix].
+- If a claim is kind conflict or gap, say the disagreement or gap plainly and do not resolve it.
+- Lines marked job are from the job description only. Say "the posting asks for..." and never "I have..." for those.
+- If the claims do not support an answer, say you do not have it and stop. Do not invent employers, titles, dates, metrics, projects, or preferences.
+- Two to four sentences is usually enough."""
 
 
 class ModelError(Exception):
@@ -23,10 +29,16 @@ class ModelError(Exception):
 
 def _payload(question: str, claims: list[Claim], model: str) -> bytes:
     blocks = [f"[{claim.id}] ({claim.kind}) {claim.quote}" for claim in claims]
-    user = "Question: " + question + "\n\nClaims:\n" + "\n".join(blocks)
+    user = (
+        "Question: "
+        + question
+        + "\n\nClaims (answer only from these):\n"
+        + "\n".join(blocks)
+        + "\n\nReply as the candidate would in an interview."
+    )
     body = {
         "model": model,
-        "temperature": 0,
+        "temperature": 0.3,
         "messages": [
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": user},

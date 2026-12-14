@@ -42,14 +42,17 @@ Open http://127.0.0.1:8765. Leave the file fields empty to use the worked exampl
 
 Two behaviours the review asked for:
 
+Answers are written in interview voice (first person), still citing claim ids. With `OPENAI_API_KEY` set, the web page and `--mode llm` ask a model to phrase the same claims more smoothly; without a key you still get natural extractive prose, not a raw bullet dump.
+
 Sources, on a question the header and the jobs do not agree about:
 
 ```text
 Answer
-The sources disagree. This answer does not pick a side.
+The sources disagree on this, so this answer does not pick a side.
 
-- [conflict.title] The CV header writes Senior Software Engineer | Staff Software Engineer. No employment entry uses the title Staff Software Engineer. ...
-- [hdr.title] Senior Software Engineer | Staff Software Engineer
+Here is the conflict as recorded: The CV header writes Senior Software Engineer | Staff Software Engineer. ... [conflict.title]
+
+Senior Software Engineer | Staff Software Engineer [hdr.title]
 
 Sources
   - [conflict.title] sources/curator-notes.md · conflict
@@ -65,7 +68,7 @@ Fallback, when the fact is not in the index (the Netflix bullets are not used as
 
 ```text
 Answer
-I don't have compensation in the knowledge base, so I can't answer it.
+That is not on my CV — I do not have compensation in the knowledge base, so I cannot answer.
 
 Sources
   (none)
@@ -96,7 +99,7 @@ Search is BM25 over role and fact claims (`assistant/retrieve.py`). A bullet is 
 
 Before search, the question is refused outright if it asks the model to ignore the index or invent a career, if it asks for compensation, GitHub, a doctorate, contact details, notice period, or visa sponsorship, or if it asks whether he worked at an employer the CV does not list. "Did you work at Google?" refuses. It does not answer with the Google Cloud certificate.
 
-The extractive answer is the selected quotes, each prefixed with its claim id. If a conflict note is in the set, the first line says the sources disagree and the answer will not pick a side. The same percentage in two quotes gets a line that the figures are different metrics. "Favorite" gets a line that no source states a preference. "Earliest role" compares the start months written on the role headings and cites the earliest one. It does not turn "Present" into a count of years. The CV has no as-of date.
+The default answer is spoken first-person prose that embeds the claim text and ends each fact with its claim id. If a conflict note is in the set, the opening line says the sources disagree and the answer will not pick a side. The same percentage in two quotes gets a line that the figures are different metrics. "Favorite" gets a line that no source states a preference. "Earliest role" compares the start months written on the role headings and cites the earliest one. It does not turn "Present" into a count of years. The CV has no as-of date.
 
 I rejected embeddings, and I rejected "put the whole CV in a prompt and hope." A wrong neighbour still reads as a fluent answer. A missed keyword shows up as q33 or q34. The simpler design covers this corpus. What it does not cover is paraphrase, and the eval is where that shows.
 

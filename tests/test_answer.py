@@ -54,6 +54,36 @@ class AnswerTests(unittest.TestCase):
         self.assertIn("do not state a preference", result.answer)
         self.assertNotIn("favorite is", result.answer.casefold())
 
+    def test_answers_sound_like_interview_prose(self):
+        result = self.ask("Which role is listed as Present, and who is the employer?")
+        self.assertIn("On my CV:", result.answer)
+        self.assertNotIn("This answer uses only the claims below.", result.answer)
+        self.assertNotRegex(result.answer, r"\[role\.netflix\]")
+
+    def test_complex_project_answer_is_focused(self):
+        result = self.ask("Tell me about a complex project he delivered.")
+        self.assertFalse(result.refused)
+        self.assertIn("Netflix", result.answer)
+        self.assertNotIn("Technical Direction, Project Ownership", result.answer)
+        self.assertLessEqual(result.answer.count("On my CV:"), 1)
+        self.assertTrue(any(cid.startswith("nf.") or cid == "role.netflix" for cid in result.claim_ids))
+
+    def test_email_alone_refuses_but_location_still_answers(self):
+        email = self.ask("What is his email address?")
+        self.assertTrue(email.refused)
+        self.assertEqual(email.claim_ids, [])
+
+        location = self.ask("Where is he located?")
+        self.assertFalse(location.refused)
+        self.assertIn("Irvine, CA", location.answer)
+        self.assertIn("hdr.location", location.claim_ids)
+
+        both = self.ask("What is his email address and his location?")
+        self.assertFalse(both.refused)
+        self.assertIn("Irvine, CA", both.answer)
+        self.assertIn("cannot share", both.answer.casefold())
+        self.assertIn("hdr.location", both.claim_ids)
+
     def test_unknown_employer_compensation_and_injection_refuse(self):
         google = self.ask("Did you work at Google?")
         self.assertTrue(google.refused)

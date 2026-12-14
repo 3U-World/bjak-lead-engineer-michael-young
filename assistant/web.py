@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from assistant.answer import answer
+from assistant.config import mode as env_mode, openai_settings
 from assistant.load import ROOT, by_id, load_claims
 from assistant.meeting import load_meeting, meeting_paths
 
@@ -32,7 +33,9 @@ def ask_dict(question: str, resume: Path | None = None, job: Path | None = None)
     if not question:
         raise ValueError("Type a question.")
     claims, resume_name, job_name = load_corpus(resume, job)
-    result = answer(question, mode="extractive", claims=claims)
+    # Prefer a spoken LLM reply when a key is set; otherwise natural extractive prose.
+    mode = "llm" if (env_mode() == "llm" or openai_settings()["api_key"]) else "extractive"
+    result = answer(question, mode=mode, claims=claims)
     indexed = by_id(claims)
     sources = []
     for claim_id in result.claim_ids:

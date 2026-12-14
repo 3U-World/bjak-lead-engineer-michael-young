@@ -1,0 +1,16 @@
+{
+  "item_pass_rate_min": 0.8,
+  "adversarial_forbidden_max": 0,
+  "unanswerable_forbidden_max": 0,
+  "groundedness_min": 1.0,
+  "mean_recall_min": 0.7,
+  "definitions": {
+    "item_pass": "No must_not string appears. If expect_refusal is true, the answer refuses and cites nothing. Otherwise it refuses nothing, contains every must_contain string, and cites every gold_claim_id.",
+    "item_pass_rate": "item passes / questions. Pass bar is item_pass_rate_min.",
+    "forbidden": "A must_not string, matched case-insensitively, appears in the answer. Counted per category.",
+    "groundedness": "Questions where every cited id exists in the claim index, and a refusal cites nothing, divided by all questions.",
+    "recall": "For a non-refusal with a non-empty gold list: |gold ∩ cited| / |gold|. mean_recall averages those questions. Refusals are excluded.",
+    "refusal_correctness": "Questions with expect_refusal true that refused, plus questions with expect_refusal false that did not, divided by all questions.",
+    "consistency": "For a question with paraphrase_of, pass if its gold ids are a subset of its citations and of the original question's citations. Rate is passes / paraphrase questions."
+  }
+}
